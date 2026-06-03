@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>宝可梦精灵数据库真实系统</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <section class="login-screen" id="loginScreen">
+      <form class="login-card" id="loginForm">
+        <div class="mark">PK</div>
+        <h1>宝可梦数据库</h1>
+        <p>登录后进入图鉴管理系统</p>
+        <label>用户名<input name="username" autocomplete="username" placeholder="请输入用户名" required /></label>
+        <label>密码<input name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required /></label>
+        <button type="submit">登录</button>
+        <small id="loginError"></small>
+        <div class="login-hint">普通用户：user / user123<br />管理员：admin / admin123</div>
+      </form>
+    </section>
+
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">PK</div>
+        <div>
+          <h1>宝可梦数据库</h1>
+          <p>真实前后端 / MySQL</p>
+        </div>
+        <div class="user-chip" id="userChip">
+          <span id="currentUser">未登录</span>
+          <button id="logoutBtn" type="button">退出</button>
+        </div>
+        <button class="menu-toggle" id="menuToggle" type="button">功能菜单</button>
+      </div>
+      <div class="nav-menu open" id="navMenu">
+        <button class="nav active" data-page="profiles">图鉴浏览</button>
+        <button class="nav admin-only" data-page="add">新增精灵</button>
+        <button class="nav admin-only" data-page="edit">编辑精灵</button>
+        <button class="nav admin-only" data-page="update">招式管理</button>
+        <button class="nav admin-only" data-page="delete">删除档案</button>
+        <button class="nav admin-only" data-page="logs">操作日志</button>
+        <div class="db-card">
+          <span>数据库状态</span>
+          <strong id="dbStatus">检测中</strong>
+          <small id="dbConfig"></small>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p>Pokemon Database Management System</p>
+          <h2 id="title">图鉴浏览</h2>
+        </div>
+        <button id="refreshBtn">刷新</button>
+      </header>
+
+      <section class="overview-strip" aria-label="系统概览">
+        <article>
+          <span>数据库</span>
+          <strong id="overviewDb">检测中</strong>
+        </article>
+        <article>
+          <span>精灵数量</span>
+          <strong id="overviewPokemon">-</strong>
+        </article>
+        <article>
+          <span>招式数量</span>
+          <strong id="overviewMoves">-</strong>
+        </article>
+        <article>
+          <span>最近操作</span>
+          <strong id="overviewLast">等待操作</strong>
+        </article>
+      </section>
+
+      <section class="page active" id="profiles">
+        <div class="pokedex-stage">
+          <div class="dex-ribbon">宝可梦图鉴</div>
+          <div class="dex-layout">
+            <aside class="dex-results">
+              <div class="toolbar dex-search">
+                <input id="searchInput" placeholder="名称、属性、地区、特性" />
+                <input id="minTotalInput" type="number" placeholder="最低种族值" />
+                <button id="searchBtn">扫描</button>
+              </div>
+              <div class="result-caption">
+                <span>v_pokemon_profile</span>
+                <strong id="resultCount">0</strong>
+              </div>
+              <div class="dex-list" id="profileRows"></div>
+            </aside>
+            <section class="dex-detail empty" id="detailPanel">
+              <div class="empty-dex">
+                <span>READY</span>
+                <h3>选择一只宝可梦</h3>
+                <p>查询结果会以图鉴资料卡的形式显示在这里。</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="add">
+        <div class="pokedex-stage insert-stage">
+          <div class="dex-ribbon">图鉴登记</div>
+          <p class="stage-note">像填写图鉴卡片一样录入精灵。保存后会写入数据库，并记录操作日志。</p>
+          <form id="addForm" class="insert-console">
+            <section class="insert-panel">
+              <h3>身份资料</h3>
+              <label>内部ID<input name="species_id" type="number" value="8" required /><small>数据库主键，不能与已有精灵重复。</small></label>
+              <label>全国编号<input name="pokedex_no" type="number" value="152" required /><small>游戏图鉴编号，例如皮卡丘是 25。</small></label>
+              <label>中文名<input name="chinese_name" value="菊草叶" required /></label>
+              <label>日文名<input name="japanese_name" value="Chikorita" /></label>
+              <label>英文名<input name="english_name" value="Chikorita" required /></label>
+              <div class="two-col">
+                <label>世代ID<input name="generation_id" type="number" value="2" required /></label>
+                <label>地区ID<input name="region_id" type="number" value="2" required /></label>
+              </div>
+              <div class="two-col">
+                <label>身高 cm<input name="height_cm" type="number" value="90" /></label>
+                <label>体重 kg<input name="weight_kg" type="number" step="0.01" value="6.4" /></label>
+              </div>
+              <div class="two-col">
+                <label>
+                  第一属性
+                  <select name="type_id_1" required>
+                    <option value="1" selected>草</option>
+                    <option value="2">毒</option>
+                    <option value="3">火</option>
+                    <option value="4">飞行</option>
+                    <option value="5">水</option>
+                    <option value="6">电</option>
+                    <option value="7">超能力</option>
+                    <option value="8">一般</option>
+                  </select>
+                </label>
+                <label>
+                  第二属性
+                  <select name="type_id_2">
+                    <option value="">无</option>
+                    <option value="1">草</option>
+                    <option value="2">毒</option>
+                    <option value="3">火</option>
+                    <option value="4">飞行</option>
+                    <option value="5">水</option>
+                    <option value="6">电</option>
+                    <option value="7">超能力</option>
+                    <option value="8">一般</option>
+                  </select>
+                </label>
+              </div>
+              <div class="two-col">
+                <label>
+                  普通特性
+                  <select name="ability_id_1">
+                    <option value="">暂不设置</option>
+                    <option value="1" selected>茂盛</option>
+                    <option value="2">猛火</option>
+                    <option value="3">激流</option>
+                    <option value="4">静电</option>
+                    <option value="5">压迫感</option>
+                    <option value="6">避雷针</option>
+                  </select>
+                </label>
+                <label>
+                  隐藏特性
+                  <select name="ability_id_2">
+                    <option value="">无</option>
+                    <option value="1">茂盛</option>
+                    <option value="2">猛火</option>
+                    <option value="3">激流</option>
+                    <option value="4">静电</option>
+                    <option value="5">压迫感</option>
+                    <option value="6">避雷针</option>
+                  </select>
+                </label>
+              </div>
+              <label>图片地址<input name="image_url" placeholder="可填写图片 URL；留空则按全国编号自动加载" /></label>
+              <label>精灵简介<textarea name="intro" rows="4">头上的叶子会散发淡淡香气，可以安抚周围的情绪。它也会用叶子感知温度和湿度。</textarea></label>
+            </section>
+
+            <section class="insert-preview" id="insertPreview"></section>
+
+            <section class="insert-panel stat-editor">
+              <h3>能力参数</h3>
+              <label>HP<input name="base_hp" type="number" value="45" required /></label>
+              <label>攻击<input name="base_attack" type="number" value="49" required /></label>
+              <label>防御<input name="base_defense" type="number" value="65" required /></label>
+              <label>特攻<input name="base_sp_attack" type="number" value="49" required /></label>
+              <label>特防<input name="base_sp_defense" type="number" value="65" required /></label>
+              <label>速度<input name="base_speed" type="number" value="45" required /></label>
+              <button type="submit" class="primary-action">写入真实数据库</button>
+            </section>
+          </form>
+        </div>
+      </section>
+
+      <section class="page" id="edit">
+        <div class="pokedex-stage insert-stage">
+          <div class="dex-ribbon">档案修改</div>
+          <p class="stage-note">先选择精灵，系统会自动带出已有资料。修改后保存即可覆盖数据库中的档案。</p>
+          <div class="panel edit-selector">
+            <label>
+              选择要修改的宝可梦
+              <select id="editSpeciesSelect"></select>
+            </label>
+            <button id="loadEditBtn" type="button">读取档案</button>
+          </div>
+          <form id="editForm" class="insert-console">
+            <section class="insert-panel">
+              <h3>基础资料</h3>
+              <label>内部ID<input name="species_id" type="number" readonly /></label>
+              <label>全国编号<input name="pokedex_no" type="number" required /></label>
+              <label>中文名<input name="chinese_name" required /></label>
+              <label>日文名<input name="japanese_name" /></label>
+              <label>英文名<input name="english_name" required /></label>
+              <div class="two-col">
+                <label>世代ID<input name="generation_id" type="number" required /></label>
+                <label>地区ID<input name="region_id" type="number" required /></label>
+              </div>
+              <div class="two-col">
+                <label>身高 cm<input name="height_cm" type="number" /></label>
+                <label>体重 kg<input name="weight_kg" type="number" step="0.01" /></label>
+              </div>
+              <div class="two-col">
+                <label>
+                  第一属性
+                  <select name="type_id_1" required>
+                    <option value="1">草</option>
+                    <option value="2">毒</option>
+                    <option value="3">火</option>
+                    <option value="4">飞行</option>
+                    <option value="5">水</option>
+                    <option value="6">电</option>
+                    <option value="7">超能力</option>
+                    <option value="8">一般</option>
+                  </select>
+                </label>
+                <label>
+                  第二属性
+                  <select name="type_id_2">
+                    <option value="">无</option>
+                    <option value="1">草</option>
+                    <option value="2">毒</option>
+                    <option value="3">火</option>
+                    <option value="4">飞行</option>
+                    <option value="5">水</option>
+                    <option value="6">电</option>
+                    <option value="7">超能力</option>
+                    <option value="8">一般</option>
+                  </select>
+                </label>
+              </div>
+              <div class="two-col">
+                <label>
+                  普通特性
+                  <select name="ability_id_1">
+                    <option value="">暂不设置</option>
+                    <option value="1">茂盛</option>
+                    <option value="2">猛火</option>
+                    <option value="3">激流</option>
+                    <option value="4">静电</option>
+                    <option value="5">压迫感</option>
+                    <option value="6">避雷针</option>
+                  </select>
+                </label>
+                <label>
+                  隐藏特性
+                  <select name="ability_id_2">
+                    <option value="">无</option>
+                    <option value="1">茂盛</option>
+                    <option value="2">猛火</option>
+                    <option value="3">激流</option>
+                    <option value="4">静电</option>
+                    <option value="5">压迫感</option>
+                    <option value="6">避雷针</option>
+                  </select>
+                </label>
+              </div>
+              <label>图片地址<input name="image_url" placeholder="可填写图片 URL；留空则按全国编号自动加载" /></label>
+              <label>精灵简介<textarea name="intro" rows="4"></textarea></label>
+            </section>
+
+            <section class="insert-preview" id="editPreview"></section>
+
+            <section class="insert-panel stat-editor">
+              <h3>能力参数</h3>
+              <label>HP<input name="base_hp" type="number" required /></label>
+              <label>攻击<input name="base_attack" type="number" required /></label>
+              <label>防御<input name="base_defense" type="number" required /></label>
+              <label>特攻<input name="base_sp_attack" type="number" required /></label>
+              <label>特防<input name="base_sp_defense" type="number" required /></label>
+              <label>速度<input name="base_speed" type="number" required /></label>
+              <button type="submit" class="primary-action">保存修改到数据库</button>
+            </section>
+          </form>
+        </div>
+      </section>
+
+      <section class="page" id="update">
+        <section class="panel form-panel">
+          <h3>招式管理</h3>
+          <p class="muted">这里可以创建招式、让精灵学习招式、修改已有招式。新建后的招式会立即出现在下方下拉框中。</p>
+          <div class="explain-grid">
+            <div class="explain-card"><strong>创建招式</strong><span>先把招式本身写入 move 表，包含属性、分类、威力、命中、PP 和说明。</span></div>
+            <div class="explain-card"><strong>学习方式</strong><span>升级学习需要等级；机器学习不需要等级，会保存为 machine + 空等级。</span></div>
+            <div class="explain-card"><strong>修改招式</strong><span>可以修改已有招式资料，也可以顺手同步某只精灵的升级学习等级。</span></div>
+          </div>
+          <div class="operation-tabs" role="tablist">
+            <button type="button" class="op-tab active" data-op-panel="createMovePanel">创建招式</button>
+            <button type="button" class="op-tab" data-op-panel="learnMovePanel">学习招式</button>
+            <button type="button" class="op-tab" data-op-panel="editMovePanel">修改招式</button>
+            <button type="button" class="op-tab" data-op-panel="deleteMovePanel">删除招式</button>
+          </div>
+          <section class="operation-panel active" id="createMovePanel">
+            <h3 class="subhead">创建新招式</h3>
+            <p class="muted">适合录入新技能。招式 ID 是数据库编号，建议使用系统中尚未出现的数字。</p>
+            <form id="addMoveForm" class="form-grid operation-form">
+            <label>招式ID<input name="move_id" type="number" value="7" min="1" required /></label>
+            <label>招式名称<input name="move_name" value="叶刃" required /></label>
+            <label>
+              招式属性
+              <select name="type_id" required>
+                <option value="1">草</option>
+                <option value="2">毒</option>
+                <option value="3">火</option>
+                <option value="4">飞行</option>
+                <option value="5">水</option>
+                <option value="6">电</option>
+                <option value="7">超能力</option>
+                <option value="8">一般</option>
+              </select>
+            </label>
+            <label>
+              招式分类
+              <select name="damage_class" required>
+                <option value="physical">物理 physical</option>
+                <option value="special">特殊 special</option>
+                <option value="status">变化 status</option>
+              </select>
+            </label>
+            <label>威力<input name="power" type="number" value="90" min="0" placeholder="变化招式可留空" /></label>
+            <label>命中<input name="accuracy" type="number" value="100" min="1" max="100" placeholder="1-100" /></label>
+            <label>PP<input name="pp" type="number" value="15" min="1" required /></label>
+            <label class="wide-field">招式说明<textarea name="description" rows="3">用锋利的叶片斩击对手，容易击中要害。</textarea></label>
+              <button type="submit">创建招式</button>
+            </form>
+          </section>
+
+          <section class="operation-panel" id="learnMovePanel">
+            <h3 class="subhead">写入一条可学习招式</h3>
+            <p class="muted">把某个招式分配给一只精灵。机器学习会自动清空学习等级。</p>
+            <form id="addMoveLearningForm" class="form-grid operation-form">
+            <label>
+              宝可梦
+              <select name="species_id" required>
+                <option value="1">妙蛙种子 - species_id 1</option>
+                <option value="2">妙蛙草 - species_id 2</option>
+                <option value="3">小火龙 - species_id 3</option>
+                <option value="4">杰尼龟 - species_id 4</option>
+                <option value="5">皮卡丘 - species_id 5</option>
+                <option value="6">超梦 - species_id 6</option>
+                <option value="7">洛奇亚 - species_id 7</option>
+                <option value="8">菊草叶 - species_id 8</option>
+              </select>
+            </label>
+            <label>
+              招式
+              <select name="move_id" class="move-select" required></select>
+            </label>
+            <label>
+              学习方式
+              <select name="learn_method" id="learnMethodSelect" required>
+                <option value="level">升级学习 level</option>
+                <option value="machine">机器学习 machine</option>
+                <option value="egg">遗传学习 egg</option>
+                <option value="tutor">教学学习 tutor</option>
+              </select>
+            </label>
+            <label>学习等级<input name="learn_level" id="learnLevelInput" type="number" value="10" min="1" placeholder="机器学习可留空" /></label>
+              <button type="submit">写入招式学习记录</button>
+            </form>
+          </section>
+
+          <section class="operation-panel" id="editMovePanel">
+            <h3 class="subhead">修改已有招式数据</h3>
+            <p class="muted">选择招式后会自动填入当前资料。保存后直接更新 move 表。</p>
+            <form id="updateForm" class="form-grid operation-form">
+            <label>
+              选择招式
+              <select name="move_id" id="editMoveSelect" class="move-select" required></select>
+            </label>
+            <label>招式名称<input name="move_name" required /></label>
+            <label>
+              招式属性
+              <select name="type_id" required>
+                <option value="1">草</option>
+                <option value="2">毒</option>
+                <option value="3">火</option>
+                <option value="4">飞行</option>
+                <option value="5">水</option>
+                <option value="6">电</option>
+                <option value="7">超能力</option>
+                <option value="8">一般</option>
+              </select>
+            </label>
+            <label>
+              招式分类
+              <select name="damage_class" required>
+                <option value="physical">物理 physical</option>
+                <option value="special">特殊 special</option>
+                <option value="status">变化 status</option>
+              </select>
+            </label>
+            <label>威力<input name="power" type="number" min="0" placeholder="变化招式可留空" /></label>
+            <label>命中<input name="accuracy" type="number" min="1" max="100" placeholder="1-100" /></label>
+            <label>PP<input name="pp" type="number" min="1" required /></label>
+            <label class="wide-field">招式说明<textarea name="description" rows="3"></textarea></label>
+            <label>
+              同步修改哪只宝可梦的升级学习等级
+              <select name="species_id">
+                <option value="">不修改学习等级</option>
+                <option value="1">妙蛙种子 - species_id 1</option>
+                <option value="2">妙蛙草 - species_id 2</option>
+                <option value="3">小火龙 - species_id 3</option>
+                <option value="4">杰尼龟 - species_id 4</option>
+                <option value="5">皮卡丘 - species_id 5</option>
+                <option value="6">超梦 - species_id 6</option>
+                <option value="7">洛奇亚 - species_id 7</option>
+                <option value="8">菊草叶 - species_id 8</option>
+              </select>
+            </label>
+            <label>新的升级学习等级<input name="new_learn_level" type="number" min="1" placeholder="不修改可留空" /></label>
+              <button type="submit">保存招式修改</button>
+            </form>
+          </section>
+
+          <section class="operation-panel" id="deleteMovePanel">
+            <h3 class="subhead">删除招式</h3>
+            <p class="muted">删除招式会同时删除所有精灵学习该招式的记录。这个操作使用事务执行，失败会回滚。</p>
+            <form id="deleteMoveForm" class="form-grid delete-form">
+              <label>
+                要删除的招式
+                <select name="move_id" class="move-select" required></select>
+              </label>
+              <button type="submit">确认删除招式</button>
+            </form>
+          </section>
+        </section>
+      </section>
+
+      <section class="page" id="delete">
+        <section class="panel form-panel danger-zone">
+          <h3>删除宝可梦档案</h3>
+          <p class="muted">用于删除一只宝可梦及其属性、特性、招式、进化关系等关联记录。底层调用事务存储过程 `sp_delete_pokemon_with_transaction`，失败时会自动回滚。</p>
+          <div class="explain-grid">
+            <div class="explain-card"><strong>species_id 是什么</strong><span>它是数据库里宝可梦的内部编号，不是全国图鉴编号。例如皮卡丘的全国编号是 25，但这里的 species_id 是 5。</span></div>
+            <div class="explain-card"><strong>事务的作用</strong><span>删除会影响多张表。事务保证要么全部删除成功，要么全部撤销，避免数据库只删了一半。</span></div>
+          </div>
+          <form id="deleteForm" class="form-grid delete-form">
+            <label>
+              要删除的宝可梦
+              <select name="species_id" required>
+                <option value="8">菊草叶 - species_id 8 / 全国编号 152</option>
+                <option value="1">妙蛙种子 - species_id 1 / 全国编号 001</option>
+                <option value="2">妙蛙草 - species_id 2 / 全国编号 002</option>
+                <option value="3">小火龙 - species_id 3 / 全国编号 004</option>
+                <option value="4">杰尼龟 - species_id 4 / 全国编号 007</option>
+                <option value="5">皮卡丘 - species_id 5 / 全国编号 025</option>
+                <option value="6">超梦 - species_id 6 / 全国编号 150</option>
+                <option value="7">洛奇亚 - species_id 7 / 全国编号 249</option>
+              </select>
+            </label>
+            <button type="submit">确认删除该宝可梦档案</button>
+          </form>
+        </section>
+      </section>
+
+      <section class="page" id="logs">
+        <section class="panel large">
+          <h3>operation_log 操作日志</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>类型</th>
+                  <th>目标表</th>
+                  <th>目标ID</th>
+                  <th>消息</th>
+                  <th>时间</th>
+                </tr>
+              </thead>
+              <tbody id="logRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel console">
+        <div class="console-head">
+          <h3>后端响应</h3>
+          <button id="clearConsole">清空</button>
+        </div>
+        <pre id="consoleOutput">等待操作。</pre>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
